@@ -1,0 +1,41 @@
+[Unit]
+Description=Stock Monitor Web Service
+Documentation=https://github.com/yourusername/stock-monitor
+After=network.target
+
+[Service]
+Type=simple
+User=mini
+Group=staff
+WorkingDirectory=/Users/mini/.openclaw/workspace/skills/stock-monitor/scripts
+
+# Environment variables
+Environment="PYTHONPATH=/Users/mini/.openclaw/workspace/skills/stock-monitor/scripts"
+Environment="STOCK_MONITOR_BIND=0.0.0.0:5000"
+Environment="STOCK_MONITOR_WORKERS=4"
+Environment="STOCK_MONITOR_LOG_LEVEL=info"
+Environment="STOCK_MONITOR_PIDFILE=/tmp/stock-monitor.pid"
+
+# Gunicorn command
+ExecStart=/Users/mini/.openclaw/workspace/skills/stock-monitor/scripts/.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+ExecReload=/bin/kill -s HUP $MAINPID
+ExecStop=/bin/kill -s TERM $MAINPID
+
+# Process management
+PIDFile=/tmp/stock-monitor.pid
+Restart=on-failure
+RestartSec=5
+StartLimitInterval=60s
+StartLimitBurst=3
+
+# Resource limits
+LimitNOFILE=65535
+
+# Security
+NoNewPrivileges=false
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/Users/mini/.openclaw/workspace/skills/stock-monitor/.cache /tmp
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock Chart - 股票技术分析图表</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='chart.css') }}" />
+  </head>
+  <body>
+    <div class="container-fluid py-3">
+      <header class="chart-header mb-3">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <h1 class="h4 mb-1">
+              <a href="/" class="text-decoration-none">📊</a>
+              <span id="stockName">股票图表分析</span>
+              <span id="stockCode" class="badge bg-secondary">--</span>
+            </h1>
+            <div class="stock-info small">
+              <span id="currentPrice" class="h5 mb-0">--</span>
+              <span id="priceChange" class="ms-2">--</span>
+              <span id="priceChangePercent" class="ms-1">--</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="row g-2">
+              <div class="col-6 col-md-4">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">股票</span>
+                  <input type="text" id="stockInput" class="form-control" placeholder="代码/名称" maxlength="6">
+                  <button class="btn btn-primary" id="loadStockBtn">加载</button>
+                </div>
+              </div>
+              <div class="col-6 col-md-4">
+                <div class="btn-group btn-group-sm w-100" role="group">
+                  <button type="button" class="btn btn-outline-secondary timeframe-btn active" data-timeframe="1D">日K</button>
+                  <button type="button" class="btn btn-outline-secondary timeframe-btn" data-timeframe="1W">周K</button>
+                  <button type="button" class="btn btn-outline-secondary timeframe-btn" data-timeframe="1M">月K</button>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="btn-group btn-group-sm w-100" role="group">
+                  <button type="button" class="btn btn-outline-secondary period-btn active" data-days="60">2月</button>
+                  <button type="button" class="btn btn-outline-secondary period-btn" data-days="120">4月</button>
+                  <button type="button" class="btn btn-outline-secondary period-btn" data-days="250">1年</button>
+                  <button type="button" class="btn btn-outline-secondary period-btn" data-days="365">2年</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主图表区域 -->
+      <div class="row g-3">
+        <div class="col-12 col-lg-9">
+          <div class="card chart-card">
+            <div class="card-body p-0">
+              <!-- 图表工具栏 -->
+              <div class="chart-toolbar border-bottom p-2">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <!-- 指标切换 -->
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active" id="toggleCandle">K线</button>
+                    <button type="button" class="btn btn-outline-primary" id="toggleLine">线形</button>
+                  </div>
+                  
+                  <div class="vr"></div>
+                  
+                  <!-- 移动平均线 -->
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showMA5" checked>
+                    <label class="form-check-label small" for="showMA5">MA5</label>
+                  </div>
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showMA10" checked>
+                    <label class="form-check-label small" for="showMA10">MA10</label>
+                  </div>
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showMA20">
+                    <label class="form-check-label small" for="showMA20">MA20</label>
+                  </div>
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showMA60">
+                    <label class="form-check-label small" for="showMA60">MA60</label>
+                  </div>
+                  
+                  <div class="vr"></div>
+                  
+                  <!-- 技术指标 -->
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showBOLL">
+                    <label class="form-check-label small" for="showBOLL">布林带</label>
+                  </div>
+                  <div class="form-check form-check-inline form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="showVolume" checked>
+                    <label class="form-check-label small" for="showVolume">成交量</label>
+                  </div>
+                  
+                  <div class="vr"></div>
+                  
+                  <!-- 画线工具 -->
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-dark" id="toolCursor" title="光标">
+                      🖱️
+                    </button>
+                    <button class="btn btn-outline-dark" id="toolTrendLine" title="趋势线">
+                      📈
+                    </button>
+                    <button class="btn btn-outline-dark" id="toolHorizontal" title="水平线">
+                      ➖
+                    </button>
+                    <button class="btn btn-outline-dark" id="toolFibonacci" title="斐波那契">
+                      📐
+                    </button>
+                    <button class="btn btn-outline-danger" id="clearDrawings" title="清除画线">
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- K线图表容器 -->
+              <div id="mainChart" class="chart-container"></div>
+              
+              <!-- 副图区域 -->
+              <div class="sub-charts border-top">
+                <div class="row g-0">
+                  <div class="col-12 col-md-6">
+                    <div id="volumeChart" class="sub-chart-container"></div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <div id="macdChart" class="sub-chart-container"></div>
+                  </div>
+                </div>
+                <div class="row g-0 border-top">
+                  <div class="col-12 col-md-6">
+                    <div id="rsiChart" class="sub-chart-container"></div>
+                  </div>
+                  <div class="col-12 col-md-6">
+                    <div id="kdjChart" class="sub-chart-container"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 右侧信息面板 -->
+        <div class="col-12 col-lg-3">
+          <!-- 技术指标数值 -->
+          <div class="card mb-3">
+            <div class="card-header py-2">
+              <h5 class="h6 mb-0">技术指标</h5>
+            </div>
+            <div class="card-body p-2">
+              <table class="table table-sm table-borderless mb-0">
+                <tbody id="indicatorTable">
+                  <tr><td class="text-muted">MA5</td><td id="ma5Value" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">MA10</td><td id="ma10Value" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">MA20</td><td id="ma20Value" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">MA60</td><td id="ma60Value" class="text-end">--</td></tr>
+                  <tr><td colspan="2"><hr class="my-1"></td></tr>
+                  <tr><td class="text-muted">MACD</td><td id="macdValue" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">Signal</td><td id="signalValue" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">Histogram</td><td id="histValue" class="text-end">--</td></tr>
+                  <tr><td colspan="2"><hr class="my-1"></td></tr>
+                  <tr><td class="text-muted">RSI(14)</td><td id="rsiValue" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">KDJ-K</td><td id="kValue" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">KDJ-D</td><td id="dValue" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">KDJ-J</td><td id="jValue" class="text-end">--</td></tr>
+                  <tr><td colspan="2"><hr class="my-1"></td></tr>
+                  <tr><td class="text-muted">BOLL上轨</td><td id="bollUpper" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">BOLL中轨</td><td id="bollMiddle" class="text-end">--</td></tr>
+                  <tr><td class="text-muted">BOLL下轨</td><td id="bollLower" class="text-end">--</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- 交易信号 -->
+          <div class="card mb-3">
+            <div class="card-header py-2">
+              <h5 class="h6 mb-0">交易信号</h5>
+            </div>
+            <div class="card-body p-2">
+              <div id="signalContainer">
+                <div class="text-muted small">加载中...</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 快速操作 -->
+          <div class="card">
+            <div class="card-header py-2">
+              <h5 class="h6 mb-0">快速操作</h5>
+            </div>
+            <div class="card-body p-2">
+              <div class="d-grid gap-2">
+                <button class="btn btn-primary btn-sm" id="refreshDataBtn">🔄 刷新数据</button>
+                <button class="btn btn-outline-primary btn-sm" id="exportDataBtn">📥 导出数据</button>
+                <button class="btn btn-outline-secondary btn-sm" id="screenshotBtn">📸 截图保存</button>
+              </div>
+              <hr class="my-2">
+              <div class="small text-muted">
+                <div>数据更新: <span id="lastUpdate">--</span></div>
+                <div>数据周期: <span id="dataPeriod">--</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TradingView Lightweight Charts -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="{{ url_for('static', filename='chart.js') }}"></script>
+  </body>
+</html>

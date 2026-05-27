@@ -1,0 +1,15 @@
+[
+  {
+    "id": "49aa1554",
+    "code": "000001",
+    "name": "平安银行",
+    "signal": "rsi",
+    "operator": "<",
+    "threshold": 30.0,
+    "direction": "any",
+    "enabled": true,
+    "cooldown_minutes": 30,
+    "created_at": "2026-04-06T02:46:47.001333",
+    "last_triggered": null
+  }
+]

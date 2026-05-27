@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Socket.IO Test</title>
+  <script src="{{ url_for('static', filename='socket.io.min.js') }}"></script>
+</head>
+<body>
+  <h1>Socket.IO Test</h1>
+  <div id="status">Connecting...</div>
+  <script>
+    var socket = io('http://localhost:5001', { transports: ['polling'] });
+    socket.on('connect', function() {
+      document.getElementById('status').textContent = 'Connected: ' + socket.id;
+      document.getElementById('status').style.color = 'green';
+    });
+    socket.on('disconnect', function() {
+      document.getElementById('status').textContent = 'Disconnected';
+      document.getElementById('status').style.color = 'red';
+    });
+    socket.on('error', function(err) {
+      document.getElementById('status').textContent = 'Error: ' + err;
+      document.getElementById('status').style.color = 'red';
+    });
+  </script>
+</body>
+</html>

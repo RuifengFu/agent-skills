@@ -1,0 +1,67 @@
+{
+  "160ad075": {
+    "id": "160ad075",
+    "name": "登录功能",
+    "command": "实现用户登录功能",
+    "status": "pending",
+    "priority": 0,
+    "created_at": "2026-02-28T00:57:31.735725",
+    "started_at": null,
+    "completed_at": null,
+    "result": null,
+    "error": null,
+    "worker_id": null
+  },
+  "bc731cdb": {
+    "id": "bc731cdb",
+    "name": "单元测试",
+    "command": "编写单元测试",
+    "status": "pending",
+    "priority": 1,
+    "created_at": "2026-02-28T00:57:31.735915",
+    "started_at": null,
+    "completed_at": null,
+    "result": null,
+    "error": null,
+    "worker_id": null
+  },
+  "b488556c": {
+    "id": "b488556c",
+    "name": "文档更新",
+    "command": "更新文档",
+    "status": "pending",
+    "priority": 2,
+    "created_at": "2026-02-28T00:57:31.736028",
+    "started_at": null,
+    "completed_at": null,
+    "result": null,
+    "error": null,
+    "worker_id": null
+  },
+  "b415da4b": {
+    "id": "b415da4b",
+    "name": "实现登录",
+    "command": "实现用户登录功能",
+    "status": "pending",
+    "priority": 0,
+    "created_at": "2026-02-28T01:01:23.779794",
+    "started_at": null,
+    "completed_at": null,
+    "result": null,
+    "error": null,
+    "worker_id": null
+  },
+  "ac61e4ab": {
+    "id": "ac61e4ab",
+    "name": "写测试",
+    "command": "编写单元测试",
+    "status": "pending",
+    "priority": 1,
+    "created_at": "2026-02-28T01:01:23.779971",
+    "started_at": null,
+    "completed_at": null,
+    "result": null,
+    "error": null,
+    "worker_id": null
+  }
+}

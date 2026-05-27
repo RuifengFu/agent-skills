@@ -1,0 +1,22 @@
+# Stock Monitor - 生产环境依赖
+
+# Web框架
+flask>=2.3.0
+flask-socketio>=5.3.0
+
+# WSGI服务器
+gunicorn>=21.0.0
+eventlet>=0.33.0  # For WebSocket support with gunicorn
+
+# 数据处理
+pandas>=2.0.0
+numpy>=1.24.0
+
+# 数据源
+akshare>=1.10.0
+
+# 数据库
+psycopg2-binary>=2.9.0  # PostgreSQL support
+
+# 其他依赖
+requests>=2.31.0

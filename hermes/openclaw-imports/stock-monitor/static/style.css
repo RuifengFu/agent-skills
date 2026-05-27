@@ -1,0 +1,276 @@
+:root {
+  --bg: #f4f7fb;
+  --panel-bg: #ffffff;
+  --primary: #0f6e8f;
+  --primary-soft: #d4eef6;
+  --text: #1f2a37;
+  --muted: #6b7280;
+  --border: #e4e8ee;
+  --shadow: 0 10px 24px rgba(31, 42, 55, 0.08);
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 12% 20%, #e0f0ff 0%, transparent 30%),
+    radial-gradient(circle at 88% 10%, #f3ffe3 0%, transparent 28%),
+    var(--bg);
+  font-family: "Segoe UI", "SF Pro Text", "Helvetica Neue", sans-serif;
+  min-height: 100vh;
+}
+
+.dashboard-header h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.panel-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel-bg);
+  box-shadow: var(--shadow);
+  /* Performance: CSS containment for paint optimization */
+  contain: layout style;
+}
+
+.panel-card .card-body {
+  padding: 1rem 1.1rem;
+}
+
+.table thead th {
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.table tbody td {
+  border-bottom: 1px solid #f0f3f7;
+}
+
+th.sortable {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+th.sortable:hover {
+  color: var(--primary);
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background-color: #0d607d;
+  border-color: #0d607d;
+}
+
+.form-check-label {
+  font-size: 0.9rem;
+}
+
+#detailIndicators div,
+#detailAnalysis li {
+  line-height: 1.4;
+}
+
+/* ============================================
+   Performance Optimizations
+   ============================================ */
+
+/* CSS Containment for Table Performance */
+.table-responsive {
+  contain: strict;
+  will-change: scroll-position;
+}
+
+/* Virtual Scroll Container */
+.virtual-scroll-container {
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 600px;
+  contain: strict;
+  will-change: scroll-position;
+}
+
+.virtual-scroll-inner {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-content {
+  position: relative;
+  width: 100%;
+}
+
+.virtual-scroll-spacer {
+  position: relative;
+}
+
+/* Table Loading Skeleton */
+.table-loading {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 8px;
+  background: #fff;
+  z-index: 10;
+}
+
+.skeleton-row {
+  height: 40px;
+  margin-bottom: 4px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite;
+  border-radius: 4px;
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Skeleton shimmer effect */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.3) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-text {
+  background: #eee;
+  border-radius: 4px;
+  min-width: 60px;
+}
+
+/* Row fade-in animation */
+.visible-row {
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+/* Chart Lazy Loading */
+.chart-lazy-container {
+  position: relative;
+  min-height: 400px;
+}
+
+.chart-lazy-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: opacity 0.3s ease;
+}
+
+.chart-lazy-placeholder.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chart-lazy-placeholder .spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #e0e0e0;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: chart-spin 1s linear infinite;
+}
+
+@keyframes chart-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Loading overlay for charts */
+.chart-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.chart-loading-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* GPU acceleration for smooth animations */
+.panel-card,
+.virtual-scroll-container,
+.chart-lazy-wrapper {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row,
+  .skeleton::after,
+  .chart-lazy-placeholder .spinner {
+    animation: none;
+    background-position: 0 0;
+  }
+  
+  .visible-row {
+    animation: none;
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .dashboard-header h1 {
+    font-size: 1.4rem;
+  }
+
+  .panel-card .card-body {
+    padding: 0.9rem;
+  }
+  
+  .virtual-scroll-container {
+    max-height: 400px;
+  }
+}

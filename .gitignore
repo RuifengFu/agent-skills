@@ -1,0 +1,10 @@
+# Agent Skills Sync Repo
+# Shared between Hermes Agent and OpenCode
+
+__pycache__/
+*.pyc
+.pyc
+.DS_Store
+*.pyo
+.pytest_cache/
+*.egg-info/

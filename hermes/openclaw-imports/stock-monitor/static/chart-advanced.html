@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>股票监控 - 高级图表分析</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="/static/style.css" rel="stylesheet">
+  <style>
+    :root {
+      --chart-bg: #ffffff;
+      --panel-bg: #f8f9fa;
+      --border-color: #e4e8ee;
+      --text-muted: #6b7280;
+      --up-color: #ef4444;
+      --down-color: #22c55e;
+    }
+
+    body {
+      background: #f5f7fa;
+    }
+
+    .page-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 1.5rem 0;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .chart-card {
+      background: var(--chart-bg);
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      align-items: center;
+    }
+
+    .toolbar-group {
+      display: flex;
+      gap: 4px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .toolbar-group:last-child {
+      border-right: none;
+    }
+
+    .btn-group-custom .btn {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-color: var(--border-color);
+      background: white;
+      color: #374151;
+    }
+
+    .btn-group-custom .btn:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-group-custom .btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .btn-icon {
+      padding: 4px 8px;
+      font-size: 0.9rem;
+    }
+
+    #chart-container {
+      height: 600px;
+      position: relative;
+    }
+
+    .legend-bar {
+      display: flex;
+      gap: 16px;
+      padding: 8px 16px;
+      background: #fafbfc;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.75rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .legend-dot.ma5 { background: #ff9800; }
+    .legend-dot.ma10 { background: #2196f3; }
+    .legend-dot.ma20 { background: #9c27b0; }
+    .legend-dot.ma60 { background: #4caf50; }
+    .legend-dot.boll { background: #ff6d00; }
+
+    .indicator-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      padding: 16px;
+      background: var(--panel-bg);
+    }
+
+    .indicator-card {
+      background: white;
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .indicator-card h6 {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .indicator-values {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .indicator-value {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.85rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #f3f4f6;
+    }
+
+    .indicator-value.up { 
+      color: var(--up-color); 
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .indicator-value.down { 
+      color: var(--down-color); 
+      background: rgba(34, 197, 94, 0.1);
+    }
+
+    .signal-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge-signal {
+      font-size: 0.7rem;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .stock-search-box {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stock-search-box input {
+      width: 120px;
+      text-transform: uppercase;
+    }
+
+    /* Chart lazy loading styles */
+    .chart-lazy-wrapper {
+      position: relative;
+      min-height: 600px;
+    }
+
+    .chart-placeholder {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      border-radius: 12px;
+      transition: opacity 0.3s ease;
+    }
+
+    .chart-placeholder.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chart-placeholder .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(102, 126, 234, 0.2);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: chart-spin 1s linear infinite;
+    }
+
+    .chart-placeholder-text {
+      margin-top: 16px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @keyframes chart-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 768px) {
+      #chart-container {
+        height: 400px;
+      }
+      
+      .chart-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .toolbar-group {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 8px;
+        padding-right: 0;
+      }
+      
+      .indicator-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-lazy-wrapper {
+        min-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 头部 -->
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h1><i class="bi bi-graph-up-arrow me-2"></i>高级图表分析</h1>
+          <p class="mb-0 opacity-75">专业级技术分析 · 多周期图表 · 实时指标</p>
+        </div>
+        <div class="stock-search-box">
+          <input type="text" id="stock-code" class="form-control form-control-sm" 
+                 placeholder="股票代码" value="000001" maxlength="6">
+          <button class="btn btn-light btn-sm" onclick="loadStock()">
+            <i class="bi bi-search"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    <!-- 主图表区域 -->
+    <div class="chart-card mb-3">
+      <!-- 工具栏 -->
+      <div class="chart-toolbar">
+        <!-- 时间周期 -->
+        <div class="toolbar-group btn-group-custom">
+          <button class="btn active" data-timeframe="1D" onclick="setTimeframe('1D')">日线</button>
+          <button class="btn" data-timeframe="1W" onclick="setTimeframe('1W')">周线</button>
+          <button class="btn" data-timeframe="1M" onclick="setTimeframe('1M')">月线</button>
+        </div>
+
+        <!-- 指标切换 -->
+        <div class="toolbar-group btn-group-custom">
+          <button class="btn active" data-indicator="ma" onclick="toggleIndicator('ma')">MA</button>
+          <button class="btn" data-indicator="boll" onclick="toggleIndicator('boll')">BOLL</button>
+          <button class="btn" data-indicator="macd" onclick="toggleIndicator('macd')">MACD</button>
+          <button class="btn" data-indicator="rsi" onclick="toggleIndicator('rsi')">RSI</button>
+          <button class="btn" data-indicator="kdj" onclick="toggleIndicator('kdj')">KDJ</button>
+        </div>
+
+        <!-- 画线工具 -->
+        <div class="toolbar-group">
+          <button class="btn btn-outline-secondary btn-icon" onclick="clearDrawings()" title="清除画线">
+            <i class="bi bi-eraser"></i>
+          </button>
+          <button class="btn btn-outline-secondary btn-icon" onclick="resetZoom()" title="重置视图">
+            <i class="bi bi-arrows-fullscreen"></i>
+          </button>
+        </div>
+
+        <!-- 当前股票信息 -->
+        <div class="toolbar-group ms-auto" id="stock-info">
+          <span class="text-muted small">加载中...</span>
+        </div>
+      </div>
+
+      <!-- 图例 -->
+      <div class="legend-bar" id="legend-bar">
+        <div class="legend-item"><span class="legend-dot ma5"></span>MA5</div>
+        <div class="legend-item"><span class="legend-dot ma10"></span>MA10</div>
+        <div class="legend-item"><span class="legend-dot ma20"></span>MA20</div>
+        <div class="legend-item"><span class="legend-dot ma60"></span>MA60</div>
+      </div>
+
+      <!-- 图表容器 - Lazy loaded -->
+      <div class="chart-lazy-wrapper" id="chart-lazy-wrapper">
+        <div class="chart-placeholder" id="chart-placeholder">
+          <div class="spinner"></div>
+          <div class="chart-placeholder-text">正在加载图表...</div>
+        </div>
+        <div id="chart-container"></div>
+      </div>
+
+      <!-- 指标卡片区域 -->
+      <div class="indicator-cards">
+        <!-- MACD -->
+        <div class="indicator-card" id="macd-card" style="opacity: 0.5;">
+          <h6>MACD 指标</h6>
+          <div class="indicator-values" id="macd-values">
+            <span class="text-muted small">未启用</span>
+          </div>
+        </div>
+
+        <!-- RSI -->
+        <div class="indicator-card" id="rsi-card" style="opacity: 0.5;">
+          <h6>RSI (14)</h6>
+          <div class="indicator-values" id="rsi-values">
+            <span class="text-muted small">未启用</span>
+          </div>
+        </div>
+
+        <!-- KDJ -->
+        <div class="indicator-card" id="kdj-card" style="opacity: 0.5;">
+          <h6>KDJ 指标</h6>
+          <div class="indicator-values" id="kdj-values">
+            <span class="text-muted small">未启用</span>
+          </div>
+        </div>
+
+        <!-- 信号分析 -->
+        <div class="indicator-card">
+          <h6>技术分析信号</h6>
+          <div class="signal-badges" id="signal-badges">
+            <span class="text-muted small">加载中...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快速导航 -->
+    <div class="text-center mb-4">
+      <a href="/" class="btn btn-outline-primary">
+        <i class="bi bi-arrow-left"></i> 返回主面板
+      </a>
+      <a href="/chart" class="btn btn-outline-secondary ms-2">
+        <i class="bi bi-currency-exchange"></i> 基础图表
+      </a>
+    </div>
+  </div>
+
+  <!-- 脚本 -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Performance utilities -->
+  <script src="/static/js/api-cache.js"></script>
+  <script>
+    // 全局变量
+    let chart = null;
+    let chartInitialized = false;
+    let currentIndicators = { ma: true, boll: false, macd: false, rsi: false, kdj: false };
+    let chartObserver = null;
+    let isChartVisible = false;
+
+    // Intersection Observer for lazy loading chart
+    function setupChartLazyLoading() {
+      const wrapper = document.getElementById('chart-lazy-wrapper');
+      
+      chartObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting && !chartInitialized) {
+              // Chart container is visible, initialize it
+              initChart();
+              chartInitialized = true;
+              
+              // Hide placeholder
+              const placeholder = document.getElementById('chart-placeholder');
+              if (placeholder) {
+                placeholder.classList.add('hidden');
+              }
+              
+              // Load initial stock
+              loadStock();
+            }
+            
+            isChartVisible = entry.isIntersecting;
+          });
+        },
+        {
+          root: null,
+          rootMargin: '100px', // Pre-load when within 100px of viewport
+          threshold: 0.1
+        }
+      );
+      
+      chartObserver.observe(wrapper);
+    }
+
+    // 初始化图表
+    function initChart() {
+      const container = document.getElementById('chart-container');
+      
+      // Check if chart library is loaded, if not load it dynamically
+      if (typeof EnhancedStockChart === 'undefined') {
+        loadChartLibrary().then(() => {
+          createChartInstance();
+        });
+      } else {
+        createChartInstance();
+      }
+    }
+
+    function loadChartLibrary() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js';
+        script.onload = () => {
+          // Load enhanced chart after base library
+          const enhancedScript = document.createElement('script');
+          enhancedScript.src = '/static/chart-enhanced.js';
+          enhancedScript.onload = resolve;
+          enhancedScript.onerror = reject;
+          document.head.appendChild(enhancedScript);
+        };
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    function createChartInstance() {
+      const container = document.getElementById('chart-container');
+      chart = new EnhancedStockChart('chart-container');
+      chart.init();
+      
+      // 设置默认指标
+      Object.keys(currentIndicators).forEach(key => {
+        chart.toggleIndicator(key, currentIndicators[key]);
+      });
+    }
+
+    // 加载股票
+    async function loadStock() {
+      const code = document.getElementById('stock-code').value.trim() || '000001';
+      
+      // Ensure chart is initialized before loading data
+      if (!chartInitialized) {
+        initChart();
+        chartInitialized = true;
+        const placeholder = document.getElementById('chart-placeholder');
+        if (placeholder) {
+          placeholder.classList.add('hidden');
+        }
+      }
+      
+      // Update button state
+      document.getElementById('stock-info').innerHTML = 
+        '<span class="spinner-border spinner-border-sm"></span> 加载中...';
+
+      // Use API cache for data fetching
+      const success = await chart.loadData(code);
+      
+      if (success) {
+        document.getElementById('stock-info').innerHTML = 
+          `<strong>${code}</strong> <span class="text-muted small">${getTimeframeLabel()}</span>`;
+        
+        // Update indicator values and signals
+        updateIndicatorValues(code);
+        updateSignals(code);
+        updateLegend();
+      } else {
+        document.getElementById('stock-info').innerHTML = 
+          '<span class="text-danger">加载失败</span>';
+      }
+    }
+
+    // 获取时间周期标签
+    function getTimeframeLabel() {
+      const activeBtn = document.querySelector('.btn[data-timeframe].active');
+      return activeBtn ? activeBtn.textContent : '日线';
+    }
+
+    // 切换时间周期
+    function setTimeframe(timeframe) {
+      // Update button state
+      document.querySelectorAll('.btn[data-timeframe]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.timeframe === timeframe);
+      });
+      
+      if (chart) {
+        chart.setTimeframe(timeframe);
+        document.getElementById('stock-info').innerHTML = 
+          `<strong>${chart.currentSymbol}</strong> <span class="text-muted small">${getTimeframeLabel()}</span>`;
+      }
+    }
+
+    // 切换指标
+    function toggleIndicator(indicator) {
+      currentIndicators[indicator] = !currentIndicators[indicator];
+      
+      // Update button state
+      const btn = document.querySelector(`.btn[data-indicator="${indicator}"]`);
+      if (btn) {
+        btn.classList.toggle('active', currentIndicators[indicator]);
+      }
+      
+      // Update chart
+      if (chart) {
+        chart.toggleIndicator(indicator, currentIndicators[indicator]);
+        updateLegend();
+        
+        // Update card opacity
+        const card = document.getElementById(`${indicator}-card`);
+        if (card) {
+          card.style.opacity = currentIndicators[indicator] ? '1' : '0.5';
+        }
+      }
+      
+      // If indicator enabled, update values display
+      if (currentIndicators[indicator] && chart && chart.currentSymbol) {
+        updateIndicatorValues(chart.currentSymbol);
+      }
+    }
+
+    // 更新图例显示
+    function updateLegend() {
+      const legendBar = document.getElementById('legend-bar');
+      let html = '';
+      
+      if (currentIndicators.ma) {
+        html += `
+          <div class="legend-item"><span class="legend-dot ma5"></span>MA5</div>
+          <div class="legend-item"><span class="legend-dot ma10"></span>MA10</div>
+          <div class="legend-item"><span class="legend-dot ma20"></span>MA20</div>
+          <div class="legend-item"><span class="legend-dot ma60"></span>MA60</div>
+        `;
+      }
+      
+      if (currentIndicators.boll) {
+        html += `<div class="legend-item"><span class="legend-dot boll"></span>BOLL</div>`;
+      }
+      
+      if (html === '') {
+        html = '<span class="text-muted small">暂无指标显示</span>';
+      }
+      
+      legendBar.innerHTML = html;
+    }
+
+    // 清除画线
+    function clearDrawings() {
+      if (chart) chart.clearDrawings();
+    }
+
+    // 重置缩放
+    function resetZoom() {
+      if (chart) chart.resetZoom();
+    }
+
+    // 更新指标数值
+    async function updateIndicatorValues(code) {
+      try {
+        // Use API cache for data fetching
+        const data = await apiCache.fetch(`/api/analyze/${code}`, {
+          ttl: 900000 // 15 minutes cache for analysis
+        });
+
+        if (!data.ok || !data.result) return;
+
+        const ind = data.result.indicators || {};
+
+        // MACD
+        if (currentIndicators.macd) {
+          const macdHtml = `
+            <span class="indicator-value ${ind.macd >= 0 ? 'up' : 'down'}">DIF: ${formatNumber(ind.macd)}</span>
+            <span class="indicator-value ${ind.signal >= 0 ? 'up' : 'down'}">DEA: ${formatNumber(ind.signal)}</span>
+            <span class="indicator-value ${(ind.macd - ind.signal) >= 0 ? 'up' : 'down'}">BAR: ${formatNumber(ind.macd - ind.signal)}</span>
+          `;
+          document.getElementById('macd-values').innerHTML = macdHtml;
+        } else {
+          document.getElementById('macd-values').innerHTML = '<span class="text-muted small">未启用</span>';
+        }
+
+        // RSI
+        if (currentIndicators.rsi) {
+          const rsiValue = ind.rsi14 || ind.rsi;
+          const rsiClass = rsiValue > 70 ? 'up' : rsiValue < 30 ? 'down' : '';
+          const rsiHtml = `<span class="indicator-value ${rsiClass}">${formatNumber(rsiValue)}</span>`;
+          document.getElementById('rsi-values').innerHTML = rsiHtml;
+        } else {
+          document.getElementById('rsi-values').innerHTML = '<span class="text-muted small">未启用</span>';
+        }
+
+        // KDJ
+        if (currentIndicators.kdj) {
+          const k = ind.k, d = ind.d, j = ind.j;
+          const kdjHtml = `
+            <span class="indicator-value">K: ${formatNumber(k)}</span>
+            <span class="indicator-value">D: ${formatNumber(d)}</span>
+            <span class="indicator-value ${j > 80 ? 'up' : j < 20 ? 'down' : ''}">J: ${formatNumber(j)}</span>
+          `;
+          document.getElementById('kdj-values').innerHTML = kdjHtml;
+        } else {
+          document.getElementById('kdj-values').innerHTML = '<span class="text-muted small">未启用</span>';
+        }
+
+      } catch (error) {
+        console.error('Failed to load indicator values:', error);
+      }
+    }
+
+    // 更新信号
+    async function updateSignals(code) {
+      try {
+        const response = await apiCache.fetch(`/api/analyze/${code}`, {
+          ttl: 900000
+        });
+
+        if (!response.ok) {
+          document.getElementById('signal-badges').innerHTML = '<span class="text-muted small">加载失败</span>';
+          return;
+        }
+
+        const signals = [];
+        const result = response.result || {};
+
+        // Trading signals
+        if (result.signals) {
+          result.signals.forEach(signal => {
+            const badgeClass = signal.signal === 'buy' ? 'bg-danger' : 
+                              signal.signal === 'sell' ? 'bg-success' : 'bg-secondary';
+            signals.push(`<span class="badge ${badgeClass} badge-signal">${signal.message}</span>`);
+          });
+        }
+
+        // Indicator states
+        const ind = result.indicators || {};
+
+        // RSI signal
+        if (ind.rsi14 > 70) signals.push('<span class="badge bg-warning text-dark badge-signal">RSI 超买</span>');
+        else if (ind.rsi14 < 30) signals.push('<span class="badge bg-info badge-signal">RSI 超卖</span>');
+
+        // MACD signal
+        if (ind.macd > ind.signal && ind.macd > 0) {
+          signals.push('<span class="badge bg-danger badge-signal">MACD 金叉(强势)</span>');
+        } else if (ind.macd < ind.signal && ind.macd < 0) {
+          signals.push('<span class="badge bg-success badge-signal">MACD 死叉(弱势)</span>');
+        }
+
+        // KDJ signal
+        if (ind.j > 80) signals.push('<span class="badge bg-warning text-dark badge-signal">KDJ 超买</span>');
+        else if (ind.j < 20) signals.push('<span class="badge bg-info badge-signal">KDJ 超卖</span>');
+
+        // MA signal
+        if (ind.ma5 > ind.ma10 && ind.ma10 > ind.ma20) {
+          signals.push('<span class="badge bg-danger badge-signal">多头排列</span>');
+        } else if (ind.ma5 < ind.ma10 && ind.ma10 < ind.ma20) {
+          signals.push('<span class="badge bg-success badge-signal">空头排列</span>');
+        }
+
+        document.getElementById('signal-badges').innerHTML = signals.length > 0 
+          ? signals.join('') 
+          : '<span class="text-muted small">暂无明确信号</span>';
+
+      } catch (error) {
+        console.error('Failed to load signals:', error);
+        document.getElementById('signal-badges').innerHTML = '<span class="text-muted small">加载失败</span>';
+      }
+    }
+
+    // 格式化数字
+    function formatNumber(value) {
+      if (value === null || value === undefined || isNaN(value)) return '--';
+      return value.toFixed(2);
+    }
+
+    // Cleanup on page unload
+    function cleanup() {
+      if (chartObserver) {
+        chartObserver.disconnect();
+      }
+      if (chart) {
+        // Destroy chart instance to free memory
+        chart = null;
+      }
+      apiCache.clear();
+    }
+
+    // Listen for page hide/unload
+    window.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        // Optionally cleanup when tab is hidden
+      }
+    });
+
+    window.addEventListener('beforeunload', cleanup);
+
+    // 监听回车键
+    document.getElementById('stock-code').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        loadStock();
+      }
+    });
+
+    // Initialize on DOM ready
+    document.addEventListener('DOMContentLoaded', setupChartLazyLoading);
+  </script>
+</body>
+</html>

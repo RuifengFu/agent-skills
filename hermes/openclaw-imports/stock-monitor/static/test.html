@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Socket.IO Test</title>
+  <script src="/static/socket.io.min.js"></script>
+</head>
+<body>
+  <h1>Socket.IO Test</h1>
+  <div id="status">Connecting...</div>
+  <div id="stockTableBody"></div>
+  <script>
+    var socket = io(window.location.origin, { transports: ['polling'] });
+    socket.on('connect', function() {
+      document.getElementById('status').textContent = 'Connected: ' + socket.id;
+      document.getElementById('status').style.color = 'green';
+      socket.emit('subscribe', { codes: ['000001'] });
+    });
+    socket.on('disconnect', function() {
+      document.getElementById('status').textContent = 'Disconnected';
+      document.getElementById('status').style.color = 'red';
+    });
+    socket.on('market_snapshot', function(data) {
+      document.getElementById('stockTableBody').innerHTML = JSON.stringify(data).substring(0, 200);
+    });
+  </script>
+</body>
+</html>
